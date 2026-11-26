@@ -7,8 +7,24 @@ export SCRIPT_DIR
 set_keys() {
     local dir="$SCRIPT_DIR/keys"
     mkdir -p "$dir"
-    printf '%s' "$LOCAL_TEST_JKS" | base64 -d > "$dir/local.properties"
-    printf '%s' "$STORE_TEST_JKS" | base64 -d > "$dir/test.jks"
+    if [ -n "${LOCAL_TEST_JKS:-}" ] && [ -n "${STORE_TEST_JKS:-}" ]; then
+        printf '%s' "$LOCAL_TEST_JKS" | base64 -d > "$dir/local.properties"
+        printf '%s' "$STORE_TEST_JKS" | base64 -d > "$dir/test.jks"
+    else
+        # Fallback dev keystore when CI signing secrets are not configured.
+        local kt
+        kt=$(command -v keytool || true)
+        [ -n "$kt" ] || { echo "[aerium] FATAL: keytool not found and signing secrets unset" >&2; exit 1; }
+        "$kt" -genkeypair -keystore "$dir/test.jks" -storetype PKCS12 \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -alias aerium-dev -storepass android -keypass android \
+            -dname "CN=Aerium Dev,O=Aerium,C=US" >/dev/null 2>&1
+        cat > "$dir/local.properties" <<'EOF'
+keyAlias=aerium-dev
+storePassword=android
+keyPassword=android
+EOF
+    fi
     unset LOCAL_TEST_JKS STORE_TEST_JKS
 }
 

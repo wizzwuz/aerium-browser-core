@@ -153,6 +153,11 @@ if [ ! -f chromium/src/BUILD.gn ]; then
         sleep $((attempt * 30))
     done
     git checkout $VERSION
+    AERIUM_CHECKOUT_PGO=True
+    if grep -q '^chrome_pgo_phase = 0$' "$SCRIPT_DIR/args.gn" 2>/dev/null \
+        || printf '%s\n' "${AERIUM_EXTRA_ARGS:-}" | grep -q '^chrome_pgo_phase = 0$'; then
+        AERIUM_CHECKOUT_PGO=False
+    fi
     export COMMIT=$(git show-ref -s $VERSION | head -n1)
     cat > ../.gclient <<EOF
 solutions = [
@@ -163,10 +168,7 @@ solutions = [
     "managed": False,
     "custom_vars": {
       "checkout_android_prebuilts_build_tools": True,
-      # chrome_pgo_phase=2 (args.gn) consumes real profile data - it needs
-      # this checked out, or gn gen fails outright looking for a .profdata
-      # file that was never downloaded.
-      "checkout_pgo_profiles": True,
+      "checkout_pgo_profiles": $AERIUM_CHECKOUT_PGO,
       "checkout_telemetry_dependencies": False,
       "codesearch": "Debug",
     },

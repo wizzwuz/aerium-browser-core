@@ -4,7 +4,8 @@
 target_os = "android"
 target_cpu = "arm64"
 is_desktop_android = true
-chrome_public_manifest_package = "com.aeriumbrowser.core"
+android_channel = "dev"
+chrome_public_manifest_package = "com.aeriumbrowser.core.dev"
 
 is_official_build = true
 is_debug = false
@@ -13,7 +14,15 @@ dcheck_always_on = false
 symbol_level = 0
 blink_symbol_level = 0
 v8_symbol_level = 0
-chrome_pgo_phase = 2
+chrome_pgo_phase = 0
+use_thin_lto = false
+optimize_for_size = true
+exclude_unwind_tables = true
+strip_debug_info = true
+android_static_analysis = "off"
+enable_trace_event_bytecode_rewriting = false
+enable_java_location_rewrite = false
+treat_warnings_as_errors = false
 use_siso = true
 
 disable_fieldtrial_testing_config = true
