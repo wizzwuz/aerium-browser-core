@@ -859,7 +859,7 @@ index 8dbd2eb..3fe4834 100644
          mProfile = profile;
      }
  
-+    private static class MoveTopToolbarToBottomDelegate implements BooleanPreferenceDelegate {
++    private static class MoveTopToolbarToBottomDelegate implements AccessibilitySettingsDelegate.BooleanPreferenceDelegate {
 +        @Override
 +        public boolean getValue() {
 +            return ChromeFeatureList.sMoveTopToolbarToBottom.isEnabled();
@@ -872,7 +872,7 @@ index 8dbd2eb..3fe4834 100644
 +        }
 +    }
 +
-+    private static class DisableToolbarSwipeUpDelegate implements BooleanPreferenceDelegate {
++    private static class DisableToolbarSwipeUpDelegate implements AccessibilitySettingsDelegate.BooleanPreferenceDelegate {
 +        @Override
 +        public boolean getValue() {
 +            return ChromeFeatureList.sDisableToolbarSwipeUp.isEnabled();
@@ -886,12 +886,12 @@ index 8dbd2eb..3fe4834 100644
 +    }
 +
 +    @Override
-+    public BooleanPreferenceDelegate getMoveTopToolbarToBottomDelegate() {
++    public AccessibilitySettingsDelegate.BooleanPreferenceDelegate getMoveTopToolbarToBottomDelegate() {
 +        return new MoveTopToolbarToBottomDelegate();
 +    }
 +
 +    @Override
-+    public BooleanPreferenceDelegate getDisableToolbarSwipeUpDelegate() {
++    public AccessibilitySettingsDelegate.BooleanPreferenceDelegate getDisableToolbarSwipeUpDelegate() {
 +        return new DisableToolbarSwipeUpDelegate();
 +    }
 +
@@ -3397,19 +3397,27 @@ diff --git a/components/browser_ui/accessibility/android/java/src/org/chromium/c
 index 66693df..1fcdc73 100644
 --- a/components/browser_ui/accessibility/android/java/src/org/chromium/components/browser_ui/accessibility/AccessibilitySettings.java
 +++ b/components/browser_ui/accessibility/android/java/src/org/chromium/components/browser_ui/accessibility/AccessibilitySettings.java
-@@ -84,6 +84,11 @@ public class AccessibilitySettings extends PreferenceFragmentCompat
+@@ -24,6 +24,7 @@ import org.chromium.base.supplier.SettableMonotonicObservableSupplier;
+ import org.chromium.build.annotations.EnsuresNonNull;
+ import org.chromium.build.annotations.NullMarked;
+ import org.chromium.build.annotations.Nullable;
++import org.chromium.components.browser_ui.accessibility.AccessibilitySettingsDelegate.BooleanPreferenceDelegate;
+ import org.chromium.components.browser_ui.settings.ChromeSwitchPreference;
+ import org.chromium.components.browser_ui.settings.CustomDividerFragment;
+ import org.chromium.components.browser_ui.settings.EmbeddableSettingsPage;
+@@ -84,6 +85,11 @@ public class AccessibilitySettings extends PreferenceFragmentCompat
                  }
              };
  
 +    static final String PREF_MOVE_TOOLBAR_TO_BOTTOM = "move_toolbar_bottom";
 +    static final String PREF_DISABLE_TOOLBAR_SWIPE_UP = "disable_toolbar_swipeup";
-+    private @Nullable BooleanPreferenceDelegate mMoveTopToolbarToBottomDelegate;
-+    private @Nullable BooleanPreferenceDelegate mDisableToolbarSwipeUpDelegate;
++    private @Nullable AccessibilitySettingsDelegate.BooleanPreferenceDelegate mMoveTopToolbarToBottomDelegate;
++    private @Nullable AccessibilitySettingsDelegate.BooleanPreferenceDelegate mDisableToolbarSwipeUpDelegate;
 +
      private PageZoomPreference mPageZoomDefaultZoomPref;
      private ChromeSwitchPreference mPageZoomIncludeOSAdjustment;
      private ChromeSwitchPreference mPageZoomAlwaysShowPref;
-@@ -104,6 +109,10 @@ public class AccessibilitySettings extends PreferenceFragmentCompat
+@@ -104,6 +110,10 @@ public class AccessibilitySettings extends PreferenceFragmentCompat
          mDelegate = delegate;
      }
  
@@ -3420,19 +3428,19 @@ index 66693df..1fcdc73 100644
      @Override
      public MonotonicObservableSupplier<String> getPageTitle() {
          return mPageTitle;
-@@ -153,6 +162,20 @@ public class AccessibilitySettings extends PreferenceFragmentCompat
+@@ -153,6 +163,20 @@ public class AccessibilitySettings extends PreferenceFragmentCompat
              readerEnableLinks.setOnPreferenceChangeListener(this);
          }
  
 +        ChromeSwitchPreference moveToolbarToBottomPref = findPreference(PREF_MOVE_TOOLBAR_TO_BOTTOM);
-+        mMoveTopToolbarToBottomDelegate = mDelegate.getMoveTopToolbarToBottomDelegate();
++        mMoveTopToolbarToBottomDelegate = mDelegate != null ? mDelegate.getMoveTopToolbarToBottomDelegate() : null;
 +        if (moveToolbarToBottomPref != null && mMoveTopToolbarToBottomDelegate != null) {
 +            moveToolbarToBottomPref.setChecked(mMoveTopToolbarToBottomDelegate.getValue());
 +            moveToolbarToBottomPref.setOnPreferenceChangeListener(this);
 +        }
 +
 +        ChromeSwitchPreference disableToolbarSwipeUpPref = findPreference(PREF_DISABLE_TOOLBAR_SWIPE_UP);
-+        mDisableToolbarSwipeUpDelegate = mDelegate.getDisableToolbarSwipeUpDelegate();
++        mDisableToolbarSwipeUpDelegate = mDelegate != null ? mDelegate.getDisableToolbarSwipeUpDelegate() : null;
 +        if (disableToolbarSwipeUpPref != null && mDisableToolbarSwipeUpDelegate != null) {
 +            disableToolbarSwipeUpPref.setChecked(mDisableToolbarSwipeUpDelegate.getValue());
 +            disableToolbarSwipeUpPref.setOnPreferenceChangeListener(this);
@@ -3441,7 +3449,7 @@ index 66693df..1fcdc73 100644
          Preference captions = findPreference(PREF_CAPTIONS);
          captions.setOnPreferenceClickListener(
                  preference -> {
-@@ -289,6 +312,16 @@ public class AccessibilitySettings extends PreferenceFragmentCompat
+@@ -289,6 +313,16 @@ public class AccessibilitySettings extends PreferenceFragmentCompat
                      mDelegate.getBrowserContextHandle(), (Integer) newValue);
          } else if (PREF_PAGE_ZOOM_ALWAYS_SHOW.equals(preference.getKey())) {
              PageZoomUtils.setShouldAlwaysShowZoomMenuItem((Boolean) newValue);
